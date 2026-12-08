@@ -1,0 +1,143 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{6F1D2B3A-4C5E-4A70-9B8D-1E2F3A4B5C6D}</ProjectGuid>
+    <RootNamespace>StereoUpmixer</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <!-- Where the VST3 SDK lives. Override with an environment variable VST3_SDK_ROOT if you keep it elsewhere. -->
+    <VST3_SDK_ROOT Condition="'$(VST3_SDK_ROOT)'==''">$(MSBuildThisFileDirectory)vst3sdk</VST3_SDK_ROOT>
+    <!-- Set to false to skip copying the plug-in into EqualizerAPO-XT's VSTPlugins folder after a Release build. -->
+    <InstallToXT Condition="'$(InstallToXT)'==''">true</InstallToXT>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <CharacterSet>Unicode</CharacterSet>
+    <!-- Uses whatever toolset your Visual Studio defaults to (v145 for VS 2026). -->
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration"><UseDebugLibraries>true</UseDebugLibraries></PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration"><UseDebugLibraries>false</UseDebugLibraries><WholeProgramOptimization>false</WholeProgramOptimization></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <TargetName>StereoUpmixer</TargetName>
+    <TargetExt>.vst3</TargetExt>
+    <!-- Single-file VST3: out\<Configuration>\StereoUpmixer.vst3 -->
+    <OutDir>$(MSBuildThisFileDirectory)out\$(Configuration)\</OutDir>
+    <IntDir>$(MSBuildThisFileDirectory)obj\$(Configuration)\</IntDir>
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)src;$(VST3_SDK_ROOT);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;_WINDOWS;_USRDLL;UNICODE;_UNICODE;_CRT_SECURE_NO_WARNINGS;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <ConformanceMode>true</ConformanceMode>
+      <DisableSpecificWarnings>4996;4100;4244;4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>kernel32.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>DEVELOPMENT=1;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <PreprocessorDefinitions>RELEASE=1;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <!-- Static runtime: no Visual C++ Redistributable needed (the audio service runs as a different user). -->
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <!-- The settings panel needs these, but the audio service must not have to load them just to process audio: load them only when the panel opens. -->
+      <AdditionalDependencies>delayimp.lib;comctl32.lib;user32.lib;gdi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <DelayLoadDLLs>comctl32.dll;user32.dll;gdi32.dll;%(DelayLoadDLLs)</DelayLoadDLLs>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="src\upmixer_processor.cpp" />
+    <ClCompile Include="src\upmixer_controller.cpp" />
+    <ClCompile Include="src\upmixer_editor.cpp" />
+    <ClCompile Include="src\upmixer_entry.cpp" />
+    <ClCompile Include="$(VST3_SDK_ROOT)\base\source\baseiids.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\base\source\fbuffer.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\base\source\fdebug.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\base\source\fobject.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\base\source\fstreamer.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\base\source\fstring.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\base\source\timer.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\base\source\updatehandler.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\base\thread\source\fcondition.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\base\thread\source\flock.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\pluginterfaces\base\conststringtable.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\pluginterfaces\base\coreiids.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\pluginterfaces\base\funknown.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\pluginterfaces\base\ustring.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\public.sdk\source\common\commoniids.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\public.sdk\source\common\memorystream.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\public.sdk\source\common\pluginview.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\public.sdk\source\main\dllmain.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\public.sdk\source\main\moduleinit.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\public.sdk\source\main\pluginfactory.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\public.sdk\source\vst\vstaudioeffect.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\public.sdk\source\vst\vstbus.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\public.sdk\source\vst\vstcomponent.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\public.sdk\source\vst\vstcomponentbase.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\public.sdk\source\vst\vsteditcontroller.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\public.sdk\source\vst\vstinitiids.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(VST3_SDK_ROOT)\public.sdk\source\vst\vstparameters.cpp"><ObjectFileName>$(IntDir)sdk_%(Filename).obj</ObjectFileName></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\stereo_upmixer_core.h" />
+    <ClInclude Include="src\upmixer_ids.h" />
+    <ClInclude Include="src\upmixer_params.h" />
+    <ClInclude Include="src\upmixer_processor.h" />
+    <ClInclude Include="src\upmixer_controller.h" />
+    <ClInclude Include="src\upmixer_editor.h" />
+    <ClInclude Include="src\upmixer_log.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Target Name="CheckSdk" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(VST3_SDK_ROOT)\pluginterfaces\base\funknown.h') Or !Exists('$(VST3_SDK_ROOT)\public.sdk\source\vst\vstaudioeffect.cpp')"
+           Text="VST3 SDK not found at '$(VST3_SDK_ROOT)'. Run setup.bat once (it downloads the SDK into the vst3sdk folder next to this project), or set the VST3_SDK_ROOT environment variable." />
+  </Target>
+  <Target Name="InstallToXT" AfterTargets="Build" Condition="'$(Configuration)'=='Release' And '$(InstallToXT)'=='true'">
+    <!-- Copies the finished plug-in (a single StereoUpmixer.vst3 file) into EqualizerAPO-XT's VSTPlugins folder.
+         $(LOCALAPPDATA) is resolved on the machine doing the build, so no user name is hard-coded. Never fails the build. -->
+    <PropertyGroup>
+      <XTPluginDir>$(LOCALAPPDATA)\EqualizerAPO-XT\config\VSTPlugins\</XTPluginDir>
+      <XTPluginFile>$(XTPluginDir)StereoUpmixer.vst3</XTPluginFile>
+    </PropertyGroup>
+    <!-- Remove the old bundle-style folder (StereoUpmixer.vst3\Contents\...) left by earlier builds, so the file can take its name. -->
+    <RemoveDir Directories="$(XTPluginFile)" Condition="Exists('$(XTPluginFile)') And $([System.IO.Directory]::Exists('$(XTPluginFile)'))" ContinueOnError="true" />
+    <!-- A plug-in that Windows Audio or the XT Editor has loaded cannot be overwritten, but it CAN be renamed. So: delete leftovers from earlier
+         builds (silently skipped if still in use), move the current file aside, then copy the new one in. The renamed copy keeps playing until
+         the Windows Audio service is restarted. -->
+    <Exec Command="del /Q /F &quot;$(XTPluginDir)StereoUpmixer.vst3.*.old&quot; 2&gt;nul &amp; exit /b 0" ContinueOnError="true" StandardOutputImportance="low" />
+    <Exec Condition="Exists('$(XTPluginFile)') And !$([System.IO.Directory]::Exists('$(XTPluginFile)'))"
+          Command="ren &quot;$(XTPluginFile)&quot; &quot;StereoUpmixer.vst3.$([System.DateTime]::Now.ToString('HHmmss')).old&quot; &amp; exit /b 0" ContinueOnError="true" />
+    <Copy SourceFiles="$(OutDir)StereoUpmixer.vst3" DestinationFiles="$(XTPluginFile)" Retries="3" RetryDelayMilliseconds="500" ContinueOnError="true">
+      <Output TaskParameter="CopiedFiles" ItemName="XTCopied" />
+    </Copy>
+    <Message Importance="high" Condition="'@(XTCopied)'!=''" Text="[InstallToXT] Installed to $(XTPluginFile)" />
+    <Warning Condition="'@(XTCopied)'==''" Text="[InstallToXT] The copy to $(XTPluginFile) FAILED. Close the XT Editor, stop the Windows Audio service in services.msc, then build again." />
+  </Target>
+</Project>

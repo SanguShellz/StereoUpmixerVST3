@@ -1,0 +1,25 @@
+# Stereo Upmixer VST3 for EqualizerAPO-XT
+# NOTE: use the full path (not %LOCALAPPDATA%): the audio service runs as a different user, so the variable would not point at your folder.
+# Put this in config.txt (or an included file). Adjust the Library path to where you installed the plug-in.
+#
+# The plug-in decides by itself what to do: if it is given a 5.1/7.1 input (Input 7.1) and the surround channels carry signal,
+# it passes the audio through untouched (delayed by the upmixer's latency so timing stays consistent). While the surround channels
+# are silent (a plain stereo stream) it upmixes L/R. It switches back to upmixing one second after the surround signal stops.
+# This does not depend on an "If: inputChannelCount" condition (which some XT versions / setups no longer apply).
+#
+# If the config also drives other devices (e.g. headphones with HeSuVi), limit the plug-in to the receiver:
+#   Device: <part of the device's name, e.g. RX-V683, or its {GUID}>      ... and put "Device: all" after Stage: post-mix
+Device: RX-V683
+Stage: pre-mix
+VSTPlugin: Library C:\Users\<your user name>\AppData\Local\EqualizerAPO-XT\config\VSTPlugins\StereoUpmixer.vst3 Input 7.1 Output 7.1
+Stage: post-mix
+Device: all
+
+# For a 5.1 device use:   ... Input 5.1 Output 5.1   (the plug-in also accepts stereo input: "Input Stereo Output 7.1" always upmixes)
+#
+# If pre-mix does not behave on your setup, the same line works in the post-mix stage (put it after "Stage: post-mix").
+# Note that post-mix sees all programs already mixed together: if a 7.1 source plays at the same time as stereo music,
+# the music is then passed through instead of upmixed.
+#
+# If the plug-in cannot be loaded or the layout is rejected, Equalizer APO XT passes the audio through unchanged and
+# writes the reason to C:\Windows\ServiceProfiles\LocalService\AppData\Local\Temp\EqualizerAPO.log (created only on error).

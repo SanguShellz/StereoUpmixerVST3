@@ -1,0 +1,21 @@
+# Downloaded by setup.bat (Steinberg VST3 SDK)
+vst3sdk/
+
+# Build output
+out/
+obj/
+x64/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.vst3
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+ipch/
