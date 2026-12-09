@@ -38,8 +38,18 @@ struct params {
 	float separation = 50;       // % : 7.1 only. How different the rears are from the sides (0 = same ambience, shared by share)
 	bool  highpass = false;      // high-pass L/R at the crossover
 	int   mode = 2;              // 0 = 2.1, 1 = 5.1, 2 = 7.1
+	float bassFeed = 0;          // % : also mix the low-passed LFE signal into the center channel (0 = off)
 	bool  pad51 = false;         // 2.1 mode only: output a 5.1 layout with silent C/BL/BR
 };
+
+// Soft limiter for the LFE output: linear up to 0.6, then a smooth tanh knee that never exceeds 0.98.
+// Lets the LFE gain go far above what would hard-clip (a bass shaker just sees a louder, denser bass).
+inline double lfe_limit(double x) {
+	const double k = 0.6, c = 0.98, a = std::fabs(x);
+	if (a <= k) return x;
+	const double y = k + (c - k) * std::tanh((a - k) / (c - k));
+	return x < 0 ? -y : y;
+}
 
 struct biquad {
 	double b0 = 0, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;
@@ -115,7 +125,7 @@ private:
 	void apply(const params & p, double fs) {
 		P_ = p; fs_ = fs;
 		mode_ = p.mode < 0 ? 0 : (p.mode > 2 ? 2 : p.mode);
-		gF_ = db(p.frontDb); gC_ = db(p.centerDb); gS_ = db(p.sideDb); gR_ = db(p.rearDb); gL_ = db(p.lfeDb);
+		gF_ = db(p.frontDb); gC_ = db(p.centerDb); gS_ = db(p.sideDb); gR_ = db(p.rearDb); gL_ = db(p.lfeDb); bf_ = p.bassFeed > 0 ? p.bassFeed * 0.01 : 0.0;
 		pExp_ = 0.5 + 2.5 * clampd(p.focus, 0, 100) / 100.0;
 		amount_ = clampd(p.surroundAmt, 0, 100) / 100.0;
 		cFocus_ = clampd(p.centerFocus, 0, 100) / 100.0;
@@ -179,22 +189,28 @@ public:
 				if (++rearPos_ >= rdl_) rearPos_ = 0;
 			}
 			T * o = out + (size_t)nch * i;
-			o[0] = (T)ch[0]; o[1] = (T)ch[1]; o[2] = (T)ch[2]; o[3] = (T)(lfeOut * gL_);
+			const double bass = lfe_limit(lfeOut * gL_);
+			o[0] = (T)ch[0]; o[1] = (T)ch[1]; o[2] = (T)feed(ch[2], bass); o[3] = (T)bass;
 			o[4] = (T)ch[5]; o[5] = (T)ch[6];
 			if (nch == 8) { o[6] = (T)ch[3]; o[7] = (T)ch[4]; }
 		}
 	}
 
 private:
+	// BassFeed: add the (already limited) LFE signal to the CENTER channel, so a shaker on a centre/sub jack gets bass on both wires.
+	// The sum goes through the soft limiter so it cannot clip. (2.1 without the 5.1 layout has no centre channel: no effect.)
+	double feed(double x, double bass) const { return bf_ > 0 ? lfe_limit(x + bf_ * bass) : x; }
+
 	// 2.1 mode: no STFT, no delay. FL/FR pass through (optionally high-passed), LFE = low-passed (L+R)/2.
 	template<class T> void process21(const T * in, size_t n, T * out) {
 		const bool pad = P_.pad51;
 		for (size_t i = 0; i < n; ++i) {
 			double l = in[2 * i], r = in[2 * i + 1];
-			const double lfe = lp_[1].run(lp_[0].run((l + r) * 0.5)) * gL_;
+			const double lfe = lfe_limit(lp_[1].run(lp_[0].run((l + r) * 0.5)) * gL_);
+			const double fl = l * gF_, fr = r * gF_, z = feed(0.0, lfe);   // z: the (otherwise silent) centre slot of the 5.1 layout
 			if (P_.highpass) { l = hp_[0][1].run(hp_[0][0].run(l)); r = hp_[1][1].run(hp_[1][0].run(r)); }
-			if (!pad) { T * o = out + 3 * i; o[0] = (T)(l * gF_); o[1] = (T)(r * gF_); o[2] = (T)lfe; }
-			else { T * o = out + 6 * i; o[0] = (T)(l * gF_); o[1] = (T)(r * gF_); o[2] = (T)0; o[3] = (T)lfe; o[4] = (T)0; o[5] = (T)0; }
+			if (!pad) { T * o = out + 3 * i; o[0] = (T)fl; o[1] = (T)fr; o[2] = (T)lfe; }
+			else { T * o = out + 6 * i; o[0] = (T)fl; o[1] = (T)fr; o[2] = (T)z; o[3] = (T)lfe; o[4] = (T)0; o[5] = (T)0; }
 		}
 	}
 
@@ -280,7 +296,7 @@ private:
 	void set(int c, int k, double re, double im) { sr_[c][k] = re; si_[c][k] = im; }
 
 	params P_; double fs_ = 48000;
-	double gF_ = 1, gC_ = 1, gS_ = 1, gR_ = 1, gL_ = 1, pExp_ = 1.75, amount_ = 0.6, cFocus_ = 0.5, share_ = 0.5, sep_ = 0.0, cphi_ = 1.0, sphi_ = 0.0;
+	double bf_ = 0, gF_ = 1, gC_ = 1, gS_ = 1, gR_ = 1, gL_ = 1, pExp_ = 1.75, amount_ = 0.6, cFocus_ = 0.5, share_ = 0.5, sep_ = 0.0, cphi_ = 1.0, sphi_ = 0.0;
 	int mode_ = 2;
 	bool configured_ = false;
 	int rdl_ = 0, inPos_ = 0, accPos_ = 0, hopCnt_ = 0, lfePos_ = 0, rearPos_ = 0;

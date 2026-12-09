@@ -17,7 +17,25 @@ namespace stereo_upmixer_vst {
 UpmixerProcessor::UpmixerProcessor () {
 	DIAG ("processor created");
 	setControllerClass (kControllerUID);
-	for (int i = 0; i < kNumParams; ++i) plain_[i] = param_def (i).def;
+	for (int i = 0; i < kNumParams; ++i) plain_[i] = cur_[i] = param_def (i).def;
+}
+
+void UpmixerProcessor::refreshCur () {
+	for (int i = 0; i < kNumParams; ++i) cur_[i] = ovr_.has[i] ? ovr_.v[i] : plain_[i];
+}
+
+void UpmixerProcessor::pollPresets () {
+	if (watcher_.version () == presetSeen_) return;
+	Preset p; unsigned v = 0;
+	if (!watcher_.fetch (p, v)) return;                      // watcher thread is publishing right now: try again next block
+	ovr_ = p; presetSeen_ = v;
+	refreshCur ();
+	dirty_ = true;
+}
+
+tresult PLUGIN_API UpmixerProcessor::terminate () {
+	watcher_.stop ();
+	return AudioEffect::terminate ();
 }
 
 tresult PLUGIN_API UpmixerProcessor::initialize (FUnknown * context) {
@@ -72,26 +90,28 @@ void UpmixerProcessor::resetPassthrough () {
 
 tresult PLUGIN_API UpmixerProcessor::setActive (TBool state) {
 	DIAG ("setActive %d (outChannels=%d)", (int)state, outChannels_);
-	if (state) { dirty_ = true; rebuild (); core_.reset (); resetPassthrough (); }
+	if (state) { watcher_.start (); dirty_ = true; rebuild (); core_.reset (); resetPassthrough (); }
+	else watcher_.stop ();
 	return AudioEffect::setActive (state);
 }
 
 int UpmixerProcessor::effectiveMode () const {
-	const int sel = (int)std::lround (plain_[kMode]);          // 0 Auto, 1 = 2.1, 2 = 5.1, 3 = 7.1
+	const int sel = (int)std::lround (cur_[kMode]);          // 0 Auto, 1 = 2.1, 2 = 5.1, 3 = 7.1
 	int mode = sel == 1 ? 0 : (sel == 2 ? 1 : (sel == 3 ? 2 : (outChannels_ >= 8 ? 2 : 1)));
 	if (mode == 2 && outChannels_ < 8) mode = 1;               // a 5.1 bus cannot carry the side channels
 	return mode;
 }
 
 void UpmixerProcessor::rebuild () {
+	refreshCur ();
 	stereo_upmixer::params p;
-	p.frontDb = (float)plain_[kFront]; p.centerDb = (float)plain_[kCenter]; p.sideDb = (float)plain_[kSide];
-	p.rearDb = (float)plain_[kRear]; p.lfeDb = (float)plain_[kLfe];
-	p.crossHz = (float)plain_[kCrossover]; p.focus = (float)plain_[kFocus]; p.surroundAmt = (float)plain_[kAmount];
-	p.centerFocus = (float)plain_[kCenterFocus]; p.lowCutHz = (float)plain_[kLowCut]; p.highCutHz = (float)plain_[kHighCut];
-	p.rearShare = (float)plain_[kRearShare]; p.rearDelayMs = (float)plain_[kRearDelay];
-	p.separation = (float)plain_[kSeparation];
-	p.highpass = plain_[kHighpass] > 0.5;
+	p.frontDb = (float)cur_[kFront]; p.centerDb = (float)cur_[kCenter]; p.sideDb = (float)cur_[kSide];
+	p.rearDb = (float)cur_[kRear]; p.lfeDb = (float)cur_[kLfe];
+	p.crossHz = (float)cur_[kCrossover]; p.focus = (float)cur_[kFocus]; p.surroundAmt = (float)cur_[kAmount];
+	p.centerFocus = (float)cur_[kCenterFocus]; p.lowCutHz = (float)cur_[kLowCut]; p.highCutHz = (float)cur_[kHighCut];
+	p.rearShare = (float)cur_[kRearShare]; p.rearDelayMs = (float)cur_[kRearDelay];
+	p.separation = (float)cur_[kSeparation]; p.bassFeed = (float)cur_[kBassFeed];
+	p.highpass = cur_[kHighpass] > 0.5;
 	p.mode = effectiveMode ();
 	p.pad51 = (p.mode == 0);                                   // 2.1 is carried in a 6-channel frame: FL FR - LFE - -
 	core_.update (p, sampleRate_);
@@ -119,6 +139,7 @@ void UpmixerProcessor::applyParameterChanges (IParameterChanges * changes) {
 			dirty_ = true;
 		}
 	}
+	if (dirty_) refreshCur ();
 }
 
 template <class S> void UpmixerProcessor::run (ProcessData & data) {
@@ -187,6 +208,7 @@ tresult PLUGIN_API UpmixerProcessor::process (ProcessData & data) {
 		(void)outPeak;
 	}
 #endif
+	pollPresets ();
 	applyParameterChanges (data.inputParameterChanges);
 	if (data.numInputs < 1 || data.numOutputs < 1 || data.numSamples <= 0) return kResultOk;
 	if (data.outputs[0].numChannels != outChannels_) { outChannels_ = data.outputs[0].numChannels; dirty_ = true; }
@@ -212,6 +234,7 @@ tresult PLUGIN_API UpmixerProcessor::setState (IBStream * state) {
 		if (!s.readDouble (n)) break;                          // older/shorter state: keep the defaults for the rest
 		plain_[i] = plain_from_norm (i, n);
 	}
+	refreshCur ();
 	dirty_ = true;
 	return kResultOk;
 }

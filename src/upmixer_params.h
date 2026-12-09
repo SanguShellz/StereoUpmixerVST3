@@ -8,7 +8,7 @@ namespace stereo_upmixer_vst {
 enum ParamId : Steinberg::Vst::ParamID {
 	kFront = 0, kCenter, kSide, kRear, kLfe,
 	kCrossover, kFocus, kAmount, kCenterFocus, kLowCut, kHighCut,
-	kRearShare, kRearDelay, kHighpass, kMode, kSeparation,
+	kRearShare, kRearDelay, kHighpass, kMode, kSeparation, kBassFeed,
 	kNumParams
 };
 
@@ -21,8 +21,8 @@ inline const ParamDef & param_def(int id) {
 		{ "Center",      "dB",  -30,   12, 0.5,    0 },
 		{ "Side",        "dB",  -30,   12, 0.5,    0 },
 		{ "Rear",        "dB",  -30,   12, 0.5,    0 },
-		{ "LFE",         "dB",  -30,   12, 0.5,    0 },
-		{ "Crossover",   "Hz",   40,  200, 5,    100 },
+		{ "LFE",         "dB",  -30,   30, 0.5,    0 },
+		{ "Crossover",   "Hz",   40,  300, 5,    100 },
 		{ "Focus",       "%",     0,  100, 5,     50 },
 		{ "Amount",      "%",     0,  100, 5,     60 },
 		{ "CenterFocus", "%",     0,  100, 5,     50 },
@@ -33,6 +33,7 @@ inline const ParamDef & param_def(int id) {
 		{ "Highpass",    "",      0,    1, 1,      0 },   // 0 = off, 1 = on
 		{ "Mode",        "",      0,    3, 1,      0 },   // 0 = Auto (follows the output bus), 1 = 2.1, 2 = 5.1, 3 = 7.1
 		{ "Separation",  "%",     0,  100, 5,     50 },
+		{ "BassFeed",    "%",     0,  100, 5,      0 },   // 0 = LFE only; >0 also adds the low-passed LFE to the center channel (centre/sub jack: both wires carry bass, as with HeSuVi)
 	};
 	return kDefs[id];
 }

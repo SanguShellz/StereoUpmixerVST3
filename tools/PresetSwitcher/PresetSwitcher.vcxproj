@@ -1,0 +1,88 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{A7C3E5F1-2B6D-4E89-8F10-3D5B7A9C1E24}</ProjectGuid>
+    <RootNamespace>PresetSwitcher</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <!-- Set to false to skip copying the exe into EqualizerAPO-XT's StereoUpmixer_presets folder after a Release build. -->
+    <InstallToXT Condition="'$(InstallToXT)'==''">true</InstallToXT>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <CharacterSet>Unicode</CharacterSet>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration"><UseDebugLibraries>true</UseDebugLibraries></PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration"><UseDebugLibraries>false</UseDebugLibraries><WholeProgramOptimization>false</WholeProgramOptimization></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <TargetName>PresetSwitcher</TargetName>
+    <!-- Same output folder as the plug-in: out\<Configuration>\PresetSwitcher.exe -->
+    <OutDir>$(MSBuildThisFileDirectory)..\..\out\$(Configuration)\</OutDir>
+    <IntDir>$(MSBuildThisFileDirectory)..\..\obj\PresetSwitcher\$(Configuration)\</IntDir>
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <PreprocessorDefinitions>WIN32;_WINDOWS;UNICODE;_UNICODE;_CRT_SECURE_NO_WARNINGS;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <DisableSpecificWarnings>4996;4100;4244;4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>user32.lib;gdi32.lib;shell32.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <!-- Static runtime: no Visual C++ Redistributable needed. -->
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="PresetSwitcher.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="PresetSwitcher.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="PresetSwitcher.ico" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Target Name="InstallToXT" AfterTargets="Build" Condition="'$(Configuration)'=='Release' And '$(InstallToXT)'=='true'">
+    <!-- Copies PresetSwitcher.exe next to the presets (it also finds them from anywhere else, so this is only a convenience). Never fails the build. -->
+    <PropertyGroup>
+      <XTPresetDir>$(LOCALAPPDATA)\EqualizerAPO-XT\config\VSTPlugins\StereoUpmixer_presets\</XTPresetDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(XTPresetDir)" ContinueOnError="true" />
+    <Copy SourceFiles="$(OutDir)PresetSwitcher.exe" DestinationFolder="$(XTPresetDir)" Retries="3" RetryDelayMilliseconds="500" ContinueOnError="true">
+      <Output TaskParameter="CopiedFiles" ItemName="PSCopied" />
+    </Copy>
+    <Message Importance="high" Condition="'@(PSCopied)'!=''" Text="[InstallToXT] Installed to $(XTPresetDir)" />
+    <Warning Condition="'@(PSCopied)'==''" Text="[InstallToXT] Could not copy PresetSwitcher.exe to $(XTPresetDir). Close a running PresetSwitcher and build again, or copy out\Release\PresetSwitcher.exe yourself." />
+  </Target>
+</Project>

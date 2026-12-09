@@ -2,6 +2,7 @@
 #include "public.sdk/source/vst/vstaudioeffect.h"
 #include "stereo_upmixer_core.h"
 #include "upmixer_params.h"
+#include "upmixer_presets.h"
 #include <vector>
 
 namespace stereo_upmixer_vst {
@@ -16,6 +17,7 @@ public:
 	                                                  Steinberg::Vst::SpeakerArrangement * outputs, Steinberg::int32 numOuts) SMTG_OVERRIDE;
 	Steinberg::tresult PLUGIN_API canProcessSampleSize (Steinberg::int32 symbolicSampleSize) SMTG_OVERRIDE;
 	Steinberg::tresult PLUGIN_API setupProcessing (Steinberg::Vst::ProcessSetup & newSetup) SMTG_OVERRIDE;
+	Steinberg::tresult PLUGIN_API terminate () SMTG_OVERRIDE;
 	Steinberg::tresult PLUGIN_API setActive (Steinberg::TBool state) SMTG_OVERRIDE;
 	Steinberg::tresult PLUGIN_API process (Steinberg::Vst::ProcessData & data) SMTG_OVERRIDE;
 	Steinberg::uint32 PLUGIN_API getLatencySamples () SMTG_OVERRIDE;
@@ -29,7 +31,13 @@ private:
 	template <class S> void run (Steinberg::Vst::ProcessData & data);
 
 	static constexpr int kBlock = 1024;                  // frames per internal block
-	double plain_[kNumParams];                           // current parameter values (plain units)
+	double plain_[kNumParams];                           // parameter values from the host (plain units)
+	double cur_[kNumParams];                             // values in force: a preset's values where it sets one, else plain_
+	Preset ovr_;                                         // preset currently in force (empty = none)
+	PresetWatcher watcher_;                              // follows StereoUpmixer_presets\active_preset.txt
+	unsigned presetSeen_ = 0;
+	void refreshCur ();
+	void pollPresets ();
 	stereo_upmixer::core core_;
 	double sampleRate_ = 48000.0;
 	int outChannels_ = 8;

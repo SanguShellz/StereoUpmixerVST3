@@ -113,6 +113,16 @@
     <ClInclude Include="src\upmixer_controller.h" />
     <ClInclude Include="src\upmixer_editor.h" />
     <ClInclude Include="src\upmixer_log.h" />
+    <ClInclude Include="src\upmixer_presets.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The Preset Manager is built (and, in Release, installed into StereoUpmixer_presets) every time the plug-in is built. It is a separate exe, so nothing is linked. -->
+    <ProjectReference Include="tools\PresetSwitcher\PresetSwitcher.vcxproj">
+      <Project>{A7C3E5F1-2B6D-4E89-8F10-3D5B7A9C1E24}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+      <UseLibraryDependencyInputs>false</UseLibraryDependencyInputs>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <Target Name="CheckSdk" BeforeTargets="PrepareForBuild">
