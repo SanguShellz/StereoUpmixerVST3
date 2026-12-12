@@ -88,6 +88,10 @@ See the [foobar2000 component's README](https://github.com/SanguShellz/StereoUpm
 * Checked with Steinberg's VST3 validator (47/47 checks) and a separate host test of the 5.1/7.1 buses, Mode, automation, 32/64-bit audio, block sizes and
   state save/load, run on a build of these same sources. The Windows build itself was done with Visual Studio 2026 on Windows 11.
 
+## AI Disclosure
+
+This project was created with the assistance of AI.
+
 ## License
 Released under the GNU General Public License v3.0 (see `LICENSE.txt`). The Steinberg VST3 SDK, downloaded separately by `setup.bat`, is MIT-licensed.
 
