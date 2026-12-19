@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/logo1.png" alt="Stereo Upmixer VST3" width="288"></p>
 
-# Stereo Upmixer (VST3) - for Equalizer APO XT and any VST3 host
+# Stereo Upmixer (VST3) - for Equalizer APO XT.
 
 The same upmixer as the [foobar2000 component](https://github.com/SanguShellz/StereoUpmixerDSP), as a VST3 plug-in: **stereo in -> 5.1 or 7.1 out** (2.1 mode too),
 with a Linkwitz-Riley low-passed LFE for a subwoofer / bass shaker. Built for system-wide use through
